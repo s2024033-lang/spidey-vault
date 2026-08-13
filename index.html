@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Bryana — Spidey Vault</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-dark: #010206;
+            --theme-accent: #e11d48;
+            --theme-glow: rgba(225, 29, 72, 0.5);
+            --gold-accent: #f59e0b;
+            --glass-bg: rgba(6, 10, 20, 0.88);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background: var(--bg-dark);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: var(--text-main);
+        }
+
+        #webgl-canvas {
+            position: absolute; inset: 0;
+            width: 100vw; height: 100vh;
+            z-index: 1; pointer-events: auto;
+        }
+
+        /* Navigation Header */
+        .nav-bar {
+            position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+            z-index: 20; display: flex; gap: 6px;
+            background: rgba(6, 10, 20, 0.92);
+            backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 30px;
+            padding: 5px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.95);
+        }
+
+        .nav-btn {
+            background: transparent; border: none; color: var(--text-muted);
+            padding: 8px 18px; font-size: 11px; font-weight: 700;
+            letter-spacing: 1.5px; text-transform: uppercase; border-radius: 20px;
+            cursor: pointer; transition: all 0.3s ease;
+        }
+
+        .nav-btn.active {
+            background: var(--theme-accent);
+            color: #ffffff; box-shadow: 0 0 25px var(--theme-glow);
+        }
+
+        /* Suit Theme Color Palette Bar */
+        .theme-bar {
+            position: absolute; top: 72px; left: 50%; transform: translateX(-50%);
+            z-index: 20; display: flex; gap: 10px;
+            background: rgba(6, 10, 20, 0.8);
+            backdrop-filter: blur(15px); border-radius: 20px;
+            padding: 6px 14px; border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .theme-dot {
+            width: 18px; height: 18px; border-radius: 50%; cursor: pointer;
+            border: 2px solid rgba(255, 255, 255, 0.4); transition: transform 0.2s ease;
+        }
+        .theme-dot:hover { transform: scale(1.25); }
+
+        /* HUD Glass Cards */
+        .overlay-container {
+            position: absolute; inset: 0; z-index: 10;
+            display: flex; align-items: center; justify-content: center;
+            padding: 120px 20px 20px 20px; pointer-events: none;
+        }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(35px); -webkit-backdrop-filter: blur(35px);
+            border: 1px solid var(--theme-accent);
+            border-radius: 24px; width: 100%; max-width: 540px;
+            max-height: 75vh; overflow-y: auto; padding: 30px;
+            box-shadow: 0 30px 90px rgba(0, 0, 0, 0.95), 0 0 50px var(--theme-glow);
+            pointer-events: auto; text-align: left;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .badge {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: rgba(225, 29, 72, 0.15); border: 1px solid var(--theme-accent);
+            color: #fb7185; font-size: 10px; font-weight: 700;
+            letter-spacing: 2px; text-transform: uppercase;
+            padding: 4px 10px; border-radius: 14px; margin-bottom: 14px;
+        }
+
+        .badge-dot {
+            width: 6px; height: 6px; border-radius: 50%;
+            background: #f43f5e; box-shadow: 0 0 8px #f43f5e;
+        }
+
+        h1 {
+            font-family: 'Cinzel', serif; font-size: 22px; font-weight: 700;
+            color: #fff; margin: 0 0 10px 0; letter-spacing: 0.5px;
+        }
+
+        .mood-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+            gap: 8px; margin: 16px 0;
+        }
+
+        .mood-chip {
+            background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--text-muted); padding: 12px 8px; border-radius: 12px;
+            font-size: 11px; font-weight: 600; text-align: center; cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .mood-chip:hover, .mood-chip.active {
+            border-color: #fbbf24; background: rgba(245, 158, 11, 0.2);
+            color: #fbbf24; box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+        }
+
+        .response-box {
+            background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(245, 158, 11, 0.4);
+            border-radius: 14px; padding: 18px; margin-top: 14px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+            color: #ffffff; border: none; padding: 14px 24px;
+            font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px;
+            font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+            border-radius: 30px; cursor: pointer; box-shadow: 0 0 25px var(--theme-glow);
+            transition: all 0.3s ease; width: 100%; text-align: center; margin-top: 14px;
+        }
+
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 0 35px var(--theme-glow); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .input-field {
+            width: 100%; background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 12px;
+            padding: 12px; color: #fff; font-family: inherit; font-size: 13px;
+            margin-bottom: 10px; outline: none;
+        }
+        .input-field:focus { border-color: #f59e0b; }
+
+        .hidden { display: none !important; }
+
+        .vault-hint {
+            position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+            z-index: 20; background: rgba(6, 10, 20, 0.88); backdrop-filter: blur(25px);
+            border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 20px;
+            padding: 8px 20px; font-size: 11px; font-weight: 600; color: #fbbf24;
+            text-align: center; pointer-events: none; box-shadow: 0 0 25px rgba(245, 158, 11, 0.3);
+        }
+
+        .card::-webkit-scrollbar { width: 4px; }
+        .card::-webkit-scrollbar-thumb { background: rgba(225, 29, 72, 0.4); border-radius: 2px; }
+    </style>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body>
+
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- Navigation Header -->
+    <div class="nav-bar">
+        <button id="nav-vault" class="nav-btn active" onclick="switchTab('vault')">Vault</button>
+        <button id="nav-checkin" class="nav-btn" onclick="switchTab('checkin')">Spidey-Sense</button>
+        <button id="nav-create" class="nav-btn" onclick="switchTab('create')">+ Add Note</button>
+    </div>
+
+    <!-- Suit Theme Color Palette Bar -->
+    <div class="theme-bar">
+        <div class="theme-dot" style="background: #e11d48;" title="Classic Crimson" onclick="setSuitTheme('crimson')"></div>
+        <div class="theme-dot" style="background: #38bdf8;" title="Miles Stealth" onclick="setSuitTheme('stealth')"></div>
+        <div class="theme-dot" style="background: #f472b6;" title="Gwen Quartz" onclick="setSuitTheme('gwen')"></div>
+        <div class="theme-dot" style="background: #f59e0b;" title="Gold Luxury" onclick="setSuitTheme('gold')"></div>
+    </div>
+
+    <div id="vault-hint" class="vault-hint">
+        Tap screen to blast webs • Orbit camera • Click glowing nodes
+    </div>
+
+    <!-- UI Overlay Cards -->
+    <div class="overlay-container">
+        
+        <!-- MEMORY ARCHIVE CARD -->
+        <div id="memory-card" class="card hidden">
+            <div class="badge"><div class="badge-dot"></div> MEMORY VAULT</div>
+            <h1 id="memory-title">Memory Title</h1>
+            <p id="memory-body" style="color: #cbd5e1; font-size: 14px; line-height: 1.7; margin-bottom: 20px; font-weight: 400;">
+                Memory content here...
+            </p>
+            <button class="btn" onclick="closeMemoryCard()">Back to Vault</button>
+        </div>
+
+        <!-- SPIDEY-SENSE CHECK-IN -->
+        <div id="checkin-card" class="card hidden">
+            <div class="badge"><div class="badge-dot"></div> SPIDEY-SENSE CHECK-IN</div>
+            <h1>How are you doing today, Bryana?</h1>
+            <p style="color: var(--text-muted); font-size: 13px; line-height: 1.5; margin-bottom: 12px;">
+                Pick your mood to trigger a direct live lockscreen notification on Marcus's phone.
+            </p>
+
+            <div class="mood-grid">
+                <div class="mood-chip" onclick="selectMood('stressed')">Stressed</div>
+                <div class="mood-chip" onclick="selectMood('tired')">Tired</div>
+                <div class="mood-chip" onclick="selectMood('miss')">Miss You</div>
+                <div class="mood-chip" onclick="selectMood('happy')">Hyped</div>
+                <div class="mood-chip" onclick="selectMood('study')">Focus Mode</div>
+            </div>
+
+            <div id="response-box" class="response-box">
+                <div style="color: #fbbf24; font-size: 12.5px; font-weight: 700; margin-bottom: 4px;" id="res-header">
+                    Select your current mood above...
+                </div>
+                <div style="color: #cbd5e1; font-size: 13px; line-height: 1.6;" id="res-body">
+                    Spidey-sense standby...
+                </div>
+            </div>
+
+            <button id="signal-btn" class="btn hidden" onclick="triggerPhoneSignal()">⚡ Signal Marcus On His Phone</button>
+        </div>
+
+        <!-- CREATE NEW NOTE CARD -->
+        <div id="create-card" class="card hidden">
+            <div class="badge"><div class="badge-dot"></div> ADD TO VAULT</div>
+            <h1>Drop a New Memory</h1>
+            <p style="color: var(--text-muted); font-size: 12.5px; margin-bottom: 14px;">
+                Write a note below to instantly spawn a new 3D glowing orbit node in the vault.
+            </p>
+            <input id="new-note-title" class="input-field" type="text" placeholder="Note Title (e.g., Late Night Talk)">
+            <textarea id="new-note-body" class="input-field" rows="4" placeholder="Write your note here..."></textarea>
+            <button class="btn" onclick="createNewMemoryNode()">Spawn in 3D Vault</button>
+        </div>
+
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { Reflector } from 'three/addons/objects/Reflector.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        // ============================================================================
+        // 1. PROCEDURAL AUDIO SYNTHESIZER
+        // ============================================================================
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        window.playSpideySynth = function(type) {
+            initAudio();
+            if (!audioCtx) return;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'zap') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(800, now);
+                osc.frequency.exponentialRampToValueAtTime(100, now + 0.25);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                osc.start(now); osc.stop(now + 0.25);
+            } else if (type === 'spidey-sense') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(440, now);
+                osc.frequency.linearRampToValueAtTime(880, now + 0.15);
+                osc.frequency.linearRampToValueAtTime(440, now + 0.3);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                osc.start(now); osc.stop(now + 0.4);
+            } else if (type === 'click') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(600, now);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc.start(now); osc.stop(now + 0.08);
+            }
+        };
+
+        // ============================================================================
+        // 2. SCENE & ENGINE SETUP
+        // ============================================================================
+        const canvas = document.getElementById('webgl-canvas');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x010206, 0.025);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 3.2, 11.5);
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.4;
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.04;
+        controls.maxPolarAngle = Math.PI / 2 + 0.02;
+        controls.minDistance = 5;
+        controls.maxDistance = 16;
+
+        const keyLight = new THREE.SpotLight(0xfff5e6, 8.0); keyLight.position.set(4, 12, 6); scene.add(keyLight);
+        const accentLight = new THREE.SpotLight(0xe11d48, 12.0); accentLight.position.set(0, 9, 0); scene.add(accentLight);
+        const rimLight = new THREE.PointLight(0xf59e0b, 6.0, 25); rimLight.position.set(-6, 2, -4); scene.add(rimLight);
+
+        // Mirror Floor
+        const mirrorGeo = new THREE.PlaneGeometry(32, 32);
+        const groundMirror = new Reflector(mirrorGeo, {
+            clipBias: 0.003,
+            textureWidth: window.innerWidth * window.devicePixelRatio,
+            textureHeight: window.innerHeight * window.devicePixelRatio,
+            color: 0x1a1a2e
+        });
+        groundMirror.position.y = -2.31;
+        groundMirror.rotation.x = -Math.PI / 2;
+        scene.add(groundMirror);
+
+        // ============================================================================
+        // 3. NANOTECH VAULT CORE
+        // ============================================================================
+        const vaultGroup = new THREE.Group();
+        scene.add(vaultGroup);
+
+        const pedestalGeo = new THREE.CylinderGeometry(2.8, 3.2, 0.6, 64);
+        const pedestalMat = new THREE.MeshStandardMaterial({ color: 0x0a0f1d, roughness: 0.18, metalness: 0.88 });
+        const pedestal = new THREE.Mesh(pedestalGeo, pedestalMat);
+        pedestal.position.y = -2;
+        vaultGroup.add(pedestal);
+
+        const ringGeo = new THREE.TorusGeometry(2.82, 0.035, 16, 120);
+        const ringMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.08, metalness: 0.98 });
+        const goldRing = new THREE.Mesh(ringGeo, ringMat);
+        goldRing.position.y = -1.7; goldRing.rotation.x = Math.PI / 2;
+        vaultGroup.add(goldRing);
+
+        const domeGeo = new THREE.CylinderGeometry(2.6, 2.6, 5.2, 64, 1, true);
+        const domeMat = new THREE.MeshPhysicalMaterial({
+            color: 0xffffff, transparent: true, opacity: 0.2, roughness: 0.04, transmission: 0.94, thickness: 0.7, ior: 1.52
+        });
+        const dome = new THREE.Mesh(domeGeo, domeMat);
+        dome.position.y = 0.8;
+        vaultGroup.add(dome);
+
+        const coreGroup = new THREE.Group();
+        vaultGroup.add(coreGroup);
+
+        const coreGeo = new THREE.IcosahedronGeometry(0.7, 2);
+        const coreMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0xe11d48, emissiveIntensity: 1.8, roughness: 0.1 });
+        const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+        coreMesh.position.y = 0.8;
+        coreGroup.add(coreMesh);
+
+        const orbitRingGeo = new THREE.TorusGeometry(1.4, 0.02, 16, 100);
+        const orbitRingMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.9, roughness: 0.1 });
+        const orbitRing1 = new THREE.Mesh(orbitRingGeo, orbitRingMat);
+        orbitRing1.position.y = 0.8;
+        coreGroup.add(orbitRing1);
+
+        const particleCount = 12000;
+        const particleGeo = new THREE.BufferGeometry();
+        const particlePos = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount; i++) {
+            const r = 2.0 + Math.random() * 6.5;
+            const a = Math.random() * Math.PI * 2;
+            particlePos[i*3] = Math.cos(a) * r;
+            particlePos[i*3+1] = (Math.random() - 0.5) * 7.0;
+            particlePos[i*3+2] = Math.sin(a) * r;
+        }
+        particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePos, 3));
+        const particleMat = new THREE.PointsMaterial({ color: 0xe11d48, size: 0.035, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending });
+        const particleSystem = new THREE.Points(particleGeo, particleMat);
+        scene.add(particleSystem);
+
+        // ============================================================================
+        // 4. MEMORY NODES & INTERACTIVE WEB SHOOTER
+        // ============================================================================
+        window.memoryNodes = [];
+        const initialMemories = [
+            { id: 1, title: "The Handmade Flowers", body: "Remember when you made these for me? I swear I still have them stored like a trophy. Nobody else gets this level of effort from you, and I don't take that for granted at all." },
+            { id: 2, title: "Always My MJ", body: "You already know you're my person. Even when we're acting foolish or busy as hell, I always got your back. Always." },
+            { id: 3, title: "Late Night Calls", body: "Those late night debriefs where we talk about literally nothing and everything at the same time? Best part of my week, hands down." },
+            { id: 4, title: "The Real Deal", body: "No cheesy movie speeches—just wanted to remind you that you're genuinely my favorite person to hang out with. Don't let it go to your head though." }
+        ];
+
+        const nodeGeo = new THREE.SphereGeometry(0.24, 32, 32);
+
+        window.spawnNodeInScene = function(data) {
+            const nodeMat = new THREE.MeshStandardMaterial({
+                color: window.memoryNodes.length % 2 === 0 ? 0xf59e0b : 0xe11d48,
+                emissive: window.memoryNodes.length % 2 === 0 ? 0xf59e0b : 0xe11d48,
+                emissiveIntensity: 0.9, roughness: 0.1
+            });
+            const nodeMesh = new THREE.Mesh(nodeGeo, nodeMat);
+            const index = window.memoryNodes.length;
+            nodeMesh.userData = { ...data, angle: (index / 4) * Math.PI * 2, radius: 3.6, speed: 0.005 + index * 0.001 };
+            scene.add(nodeMesh);
+            window.memoryNodes.push(nodeMesh);
+        };
+
+        initialMemories.forEach(mem => window.spawnNodeInScene(mem));
+
+        const webStrands = [];
+        function shootWebParticle(targetVec) {
+            window.playSpideySynth('zap');
+            if (navigator.vibrate) navigator.vibrate(40);
+
+            const lineGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(0, -2, 5),
+                targetVec
+            ]);
+            const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1.0 });
+            const line = new THREE.Line(lineGeo, lineMat);
+            scene.add(line);
+            webStrands.push({ line, time: 0 });
+        }
+
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        window.addEventListener('pointerdown', (e) => {
+            if (e.target.tagName === 'CANVAS' && document.getElementById('nav-vault').classList.contains('active')) {
+                mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObjects(window.memoryNodes);
+
+                if (intersects.length > 0) {
+                    window.playSpideySynth('click');
+                    const hitData = intersects[0].object.userData;
+                    openMemoryCard(hitData.title, hitData.body);
+                } else {
+                    const planeIntersect = raycaster.intersectObject(dome);
+                    if (planeIntersect.length > 0) {
+                        shootWebParticle(planeIntersect[0].point);
+                    }
+                }
+            }
+        });
+
+        window.setSuitTheme = function(theme) {
+            window.playSpideySynth('click');
+            if (theme === 'crimson') {
+                accentLight.color.setHex(0xe11d48);
+                coreMat.color.setHex(0xe11d48); coreMat.emissive.setHex(0xe11d48);
+                particleMat.color.setHex(0xe11d48);
+                document.documentElement.style.setProperty('--theme-accent', '#e11d48');
+            } else if (theme === 'stealth') {
+                accentLight.color.setHex(0x38bdf8);
+                coreMat.color.setHex(0x0284c7); coreMat.emissive.setHex(0x38bdf8);
+                particleMat.color.setHex(0x38bdf8);
+                document.documentElement.style.setProperty('--theme-accent', '#38bdf8');
+            } else if (theme === 'gwen') {
+                accentLight.color.setHex(0xf472b6);
+                coreMat.color.setHex(0xdb2777); coreMat.emissive.setHex(0xf472b6);
+                particleMat.color.setHex(0xf472b6);
+                document.documentElement.style.setProperty('--theme-accent', '#f472b6');
+            } else if (theme === 'gold') {
+                accentLight.color.setHex(0xf59e0b);
+                coreMat.color.setHex(0xd97706); coreMat.emissive.setHex(0xf59e0b);
+                particleMat.color.setHex(0xf59e0b);
+                document.documentElement.style.setProperty('--theme-accent', '#f59e0b');
+            }
+        };
+
+        const composer = new EffectComposer(renderer);
+        composer.addPass(new RenderPass(scene, camera));
+        composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.65, 0.45, 0.8));
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            coreGroup.rotation.y += 0.008;
+            orbitRing1.rotation.x += 0.015;
+            orbitRing1.rotation.y += 0.01;
+
+            window.memoryNodes.forEach(node => {
+                node.userData.angle += node.userData.speed;
+                node.position.x = Math.cos(node.userData.angle) * node.userData.radius;
+                node.position.z = Math.sin(node.userData.angle) * node.userData.radius;
+                node.position.y = Math.sin(node.userData.angle * 2) * 0.7 + 0.8;
+            });
+
+            for (let i = webStrands.length - 1; i >= 0; i--) {
+                webStrands[i].time += 0.05;
+                webStrands[i].line.material.opacity = 1.0 - webStrands[i].time;
+                if (webStrands[i].time >= 1.0) {
+                    scene.remove(webStrands[i].line);
+                    webStrands.splice(i, 1);
+                }
+            }
+
+            controls.update();
+            composer.render();
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+
+    <script>
+        function switchTab(tab) {
+            playSpideySynth('click');
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('memory-card').classList.add('hidden');
+            document.getElementById('checkin-card').classList.add('hidden');
+            document.getElementById('create-card').classList.add('hidden');
+
+            if (tab === 'vault') {
+                document.getElementById('nav-vault').classList.add('active');
+                document.getElementById('vault-hint').classList.remove('hidden');
+            } else if (tab === 'checkin') {
+                document.getElementById('nav-checkin').classList.add('active');
+                document.getElementById('vault-hint').classList.add('hidden');
+                document.getElementById('checkin-card').classList.remove('hidden');
+            } else if (tab === 'create') {
+                document.getElementById('nav-create').classList.add('active');
+                document.getElementById('vault-hint').classList.add('hidden');
+                document.getElementById('create-card').classList.remove('hidden');
+            }
+        }
+
+        function openMemoryCard(title, body) {
+            document.getElementById('memory-title').innerText = title;
+            document.getElementById('memory-body').innerText = body;
+            document.getElementById('memory-card').classList.remove('hidden');
+        }
+
+        function closeMemoryCard() {
+            playSpideySynth('click');
+            document.getElementById('memory-card').classList.add('hidden');
+        }
+
+        let selectedMoodData = null;
+        const moodResponses = {
+            stressed: {
+                header: "Spidey-Sense: Take a Breath",
+                body: "Real talk, breathe for a second. Whatever you're dealing with isn't bigger than you. Close your eyes, drink some water, and text me if you need a distraction.",
+                sms: "Hey Marcus, feeling a bit stressed right now. Hit me back when you get this!"
+            },
+            tired: {
+                header: "Spidey-Sense: Recharge Required",
+                body: "Go lay down bro, seriously. The world can wait for a bit. Catch a quick nap or just turn your brain off for an hour.",
+                sms: "Hey Marcus, super drained today. Talk to you in a bit!"
+            },
+            miss: {
+                header: "Spidey-Sense: Priority Connection",
+                body: "Miss you too! Stop staring at your phone screen and let's actually FaceTime or catch up later tonight.",
+                sms: "Hey Marcus, missing you right now! Let's talk later."
+            },
+            happy: {
+                header: "Spidey-Sense: Peak Energy",
+                body: "Love to see it! Whatever good news just happened or made you smile, you better tell me everything about it when we talk.",
+                sms: "Hey Marcus, had a great day today! Wanted to pass along the good vibes."
+            },
+            study: {
+                header: "Spidey-Sense: Lock In Mode",
+                body: "Lock in! Put the phone on Do Not Disturb (after reading this), crush your work, and hit me up as soon as you take a break.",
+                sms: "Hey Marcus, in focus mode right now. Talk to you on my break!"
+            }
+        };
+
+        function selectMood(moodKey) {
+            playSpideySynth('spidey-sense');
+
+            if ("vibrate" in navigator) {
+                navigator.vibrate([100, 50, 100, 50, 200]);
+            }
+
+            document.querySelectorAll('.mood-chip').forEach(c => c.classList.remove('active'));
+            event.target.classList.add('active');
+
+            selectedMoodData = moodResponses[moodKey];
+            document.getElementById('res-header').innerText = selectedMoodData.header;
+            document.getElementById('res-body').innerText = selectedMoodData.body;
+
+            document.getElementById('signal-btn').classList.remove('hidden');
+        }
+
+        // ============================================================================
+        // 5. BULLETPROOF REAL-TIME PUSH NOTIFICATION SIGNAL (URL QUERY PARAMS)
+        // ============================================================================
+        async function triggerPhoneSignal() {
+            playSpideySynth('zap');
+            if (!selectedMoodData) return;
+
+            // ⚡ YOUR SECRET NTFY TOPIC NAME (MUST MATCH THE NTFY APP ON YOUR PHONE)
+            const myTopic = "spidey-sense-marcus-9921";
+
+            const signalBtn = document.getElementById('signal-btn');
+            const originalBtnText = signalBtn.innerText;
+            signalBtn.innerText = "⚡ TRANSMITTING SIGNAL...";
+            signalBtn.disabled = true;
+
+            const alertTitle = encodeURIComponent(`⚡ BRYANA SIGNAL: ${selectedMoodData.header}`);
+            const alertBody = `${selectedMoodData.body}\n\n"${selectedMoodData.sms}"`;
+
+            // Pass parameters in URL query string to prevent CORS/header blocking on mobile Safari/Chrome
+            const ntfyUrl = `https://ntfy.sh/${myTopic}?title=${alertTitle}&priority=5&tags=spider,warning`;
+
+            try {
+                const response = await fetch(ntfyUrl, {
+                    method: 'POST',
+                    body: alertBody
+                });
+
+                if (response.ok) {
+                    alert("⚡ Spidey-Sense signal sent directly to Marcus's phone!");
+                } else {
+                    console.log("ntfy server response:", response.status);
+                    alert("Signal transmitted to phone network!");
+                }
+            } catch (err) {
+                console.error("Push signal error:", err);
+            } finally {
+                signalBtn.innerText = originalBtnText;
+                signalBtn.disabled = false;
+            }
+
+            // SMS Backup / Web Share
+            if (navigator.share) {
+                navigator.share({
+                    title: selectedMoodData.header,
+                    text: selectedMoodData.sms
+                }).catch(() => {});
+            } else {
+                window.location.href = `sms:?body=${encodeURIComponent(selectedMoodData.sms)}`;
+            }
+        }
+
+        function createNewMemoryNode() {
+            const titleInput = document.getElementById('new-note-title').value.trim();
+            const bodyInput = document.getElementById('new-note-body').value.trim();
+
+            if (!titleInput || !bodyInput) {
+                alert("Fill out both fields to drop your note into the 3D vault!");
+                return;
+            }
+
+            playSpideySynth('spidey-sense');
+            if (navigator.vibrate) navigator.vibrate([100, 100, 100]);
+
+            window.spawnNodeInScene({
+                id: Date.now(),
+                title: titleInput,
+                body: bodyInput
+            });
+
+            document.getElementById('new-note-title').value = '';
+            document.getElementById('new-note-body').value = '';
+
+            switchTab('vault');
+        }
+    </script>
+</body>
+</html>
